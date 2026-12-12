@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100;
+  }
+  .btn-primary {
+    @apply rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white shadow-sm active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply rounded-xl bg-white px-4 py-3 font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply rounded-xl bg-white px-4 py-3 font-medium text-red-600 ring-1 ring-red-200 active:scale-[0.98];
+  }
+  .input {
+    @apply w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-emerald-500;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-500;
+  }
+  .chip {
+    @apply rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95;
+  }
+  .chip-on {
+    @apply rounded-full bg-emerald-600 px-3 py-1.5 text-sm text-white shadow-sm ring-1 ring-emerald-600 active:scale-95;
+  }
+}
