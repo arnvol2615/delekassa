@@ -1,130 +1,129 @@
 # Delekassa
 
-Privat app for å dele utgifter i husholdningen, med samme funksjonalitet som Splitwise.
-Den installeres på telefonen som en app (PWA). Innlogging er bare for inviterte, og
-dataene er skjermet med Row Level Security i databasen.
+Privat app for å dele utgifter i en husholdning, inspirert av Splitwise. Det skal være raskt å
+registrere et utlegg og lett å se hvem som skylder hvem, og dataene skal være skjermet for andre.
 
-**Teknologi:** Next.js 16 + TypeScript + Tailwind, med Supabase (Postgres, Auth og Storage) som backend.
+Appen er en PWA: Den åpnes i nettleseren og kan legges til på Hjem-skjermen som en vanlig app.
 
-## Funksjoner
+- **Ta appen i bruk:** se [docs/OPPSETT.md](docs/OPPSETT.md)
+- **Prøv uten oppsett:** `npm install` og `npm run dev`. Uten Supabase-nøkler starter appen i
+  **demomodus** med testdata som bare lagres i nettleseren.
+
+## Hva appen gjør
 
 | Skjerm | Innhold |
 |---|---|
-| Innlogging | 6-sifret engangskode på e-post. Bare e-poster på invitasjonslisten slipper inn. |
-| Oversikt | Saldoen din, hvem som skylder hvem, saldo per person og siste aktivitet |
-| Nytt utlegg | Beløp → beskrivelse → Lagre. Kategorien foreslås automatisk, og du får hurtigvalg fra tidligere utlegg. Under «Endre» velger du hvem som betalte, fordeling (likt, beløp, prosent eller andeler), dato og kvitteringsbilde. |
-| Historikk | Søk, filter på kategori og person, gruppert per måned. Trykk på et utlegg for å redigere eller slette det. |
-| Oppgjør | Forenklet gjeld (færrest mulig overføringer) med «Merk betalt», egne betalinger og angring |
-| Faste utlegg | Husleie, strøm og lignende legges inn automatisk hver måned |
+| Innlogging | Engangskode eller lenke på e-post. Bare inviterte slipper inn. |
+| Oversikt | Saldoen din, hvem som skylder hvem, og siste aktivitet |
+| Nytt utlegg | Beløp, beskrivelse, lagre. Kategorien foreslås automatisk. Fordel likt, på beløp, i prosent eller i andeler, og legg ved kvittering. |
+| Historikk | Søk og filter, gruppert per måned. Utlegg kan redigeres og slettes. |
+| Oppgjør | Forslag med få overføringer, «Merk betalt» og egne betalinger |
+| Faste utlegg | Husleie, strøm og lignende registreres hver måned |
 | Statistikk | Forbruk per kategori og måned, totalt eller bare din del |
-| Mer | Navn, grupper (f.eks. «Ferie 2027»), CSV-eksport, installasjonshjelp og utlogging |
+| Mer | Navn, grupper, CSV-eksport og utlogging |
 
-Uten Supabase-nøkler kjører appen i **demomodus** med testdata som bare lagres i nettleseren.
+Appen flytter ikke penger. Dere betaler med Vipps eller bank, og registrerer oppgjøret her.
 
----
+## Teknologi
 
-## Manuelle steg for å ta appen i bruk
+| Del | Valg |
+|---|---|
+| Rammeverk | Next.js 16 (App Router) og React 19 |
+| Språk | TypeScript |
+| Utseende | Tailwind CSS 4 |
+| Database | Supabase Postgres med Row Level Security (RLS) |
+| Innlogging | Supabase Auth med engangskode på e-post |
+| Kvitteringer | Supabase Storage, privat bøtte |
+| Drift | Vercel, som publiserer automatisk ved push til `main` |
+| Tester | `tsx --test` for logikk og PGlite (Postgres i Node) for databasen |
 
-### 1. Opprett Supabase-prosjekt (ca. 5 min)
-1. Lag en gratis konto på <https://supabase.com>.
-2. Velg **New project**, og velg regionen **North EU (Stockholm)** slik at dataene ligger i EU.
-   Lagre databasepassordet i en passordbehandler.
+## Arkitektur
 
-### 2. Opprett databasen
-1. I Supabase: **SQL Editor → New query**.
-2. Lim inn hele [`supabase/migrations/0001_schema.sql`](supabase/migrations/0001_schema.sql) og trykk **Run**.
-3. Åpne [`supabase/migrations/0002_husholdning.sql`](supabase/migrations/0002_husholdning.sql).
-   **Bytt ut e-postadressene og navnene** med husholdningens medlemmer (e-post med små bokstaver).
-   Lim inn og trykk **Run**.
-
-4. Kjør til slutt [`supabase/migrations/0003_hardening.sql`](supabase/migrations/0003_hardening.sql) på samme måte.
-
-Senere invitasjoner gjør du ved å kjøre en ny linje i SQL Editor:
-```sql
-insert into public.allowed_emails (email, display_name, join_group_id)
-values ('ny@epost.no', 'Navn', '00000000-0000-0000-0000-000000000001');
+```mermaid
+flowchart LR
+  subgraph Enhet["Mobil eller PC"]
+    UI["Skjermbilder<br/>src/app"] --> State["AppProvider<br/>felles tilstand"]
+    State --> Api["Datalag<br/>src/lib/api"]
+  end
+  GitHub["GitHub<br/>kildekode"] -->|push til main| Vercel["Vercel<br/>bygger og leverer appen"]
+  Vercel -->|HTML, CSS og JS| UI
+  Api -->|HTTPS| Auth
+  Api -->|HTTPS| DB
+  Api -->|HTTPS| Storage
+  subgraph Supabase
+    Auth["Auth"]
+    DB[("Postgres med RLS")]
+    Storage["Kvitteringer"]
+  end
 ```
 
-### 3. Sett opp innlogging med kode
-1. **Authentication → Emails → Templates**: I malene **Magic Link** og **Confirm signup**,
-   bytt ut innholdet slik at koden vises, for eksempel:
-   ```html
-   <h2>Din innloggingskode til Delekassa</h2>
-   <p style="font-size:28px;letter-spacing:6px"><b>{{ .Token }}</b></p>
-   <p>Koden er gyldig i en time.</p>
-   ```
-   (Appen bruker koden i stedet for lenke. Det fungerer best når appen er installert på hjemskjermen.)
-2. **E-postutsending (viktig):** Supabase sin innebygde e-posttjeneste sender bare til
-   medlemmer av Supabase-organisasjonen, og bare noen få e-poster i timen. Velg ett av alternativene:
-   - **Anbefalt:** Sett opp egen SMTP under **Authentication → Emails → SMTP Settings**,
-     for eksempel med Resend eller Brevo. Begge har gratisnivå. Dette krever et domene du eier, eller domenet som tjenesten tilbyr.
-   - **Enklest:** Inviter husholdningens medlemmer som medlemmer av Supabase-organisasjonen
-     (**Organization → Team**). Begrensningen på antall e-poster i timen gjelder fortsatt.
-3. La **Allow new users to sign up** være på. Databasen blokkerer selv alle e-poster som ikke
-   står i `allowed_emails`. Sjekk at **anonymous sign-ins** er av (det er standard).
+**Ingen egen server.** Nettleseren snakker direkte med Supabase. Vercel leverer bare selve appen
+og ser aldri utleggene. Tilgangskontrollen ligger derfor i databasen, ikke i appkoden.
 
-### 4. Kjør lokalt (valgfritt)
-1. Kopier `.env.example` til `.env.local`.
-2. Fyll inn **Project URL** og **anon/publishable key** fra **Project Settings → API**.
-   Disse nøklene er ment å være offentlige. Tilgangen styres av RLS.
-   **Bruk aldri `service_role`-/secret-nøkkelen i appen.**
-3. Kjør `npm install` og deretter `npm run dev`, og åpne <http://localhost:3000>.
+**Utskiftbart datalag.** Skjermbildene bruker grensesnittet i `src/lib/api/types.ts`.
+`index.ts` velger `supabase-api.ts` når nøklene finnes, og ellers `demo-api.ts`.
 
-### 5. Publiser på nett (Vercel, gratis)
-1. Legg koden i et **privat** GitHub-repo:
-   ```powershell
-   git init; git add .; git commit -m "Delekassa"
-   ```
-   Opprett deretter repoet på GitHub og push.
-2. Gå til <https://vercel.com> → **Add New → Project** → importer repoet.
-3. Under **Environment Variables** legger du inn `NEXT_PUBLIC_SUPABASE_URL` og `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. Trykk **Deploy**. Du får en adresse som `delekassa-xxx.vercel.app`.
-5. I Supabase: **Authentication → URL Configuration → Site URL** = Vercel-adressen.
+**Lagring i én operasjon.** Et utlegg og andelene lagres samlet av databasefunksjonen
+`save_expense`. Den avviser utlegg der andelene ikke summerer til beløpet, eller der noen ikke er medlem.
 
-### 6. Installer på telefonene
-- **iPhone:** Åpne adressen i Safari → Del → **Legg til på Hjem-skjerm**.
-- **Android:** Åpne i Chrome → ⋮ → **Installer app**.
+**Beløp i øre.** Alle beløp er heltall i øre. Overskytende øre fordeles, så summen alltid stemmer.
 
-Hvert medlem logger inn én gang med e-postkoden. Økten fornyes automatisk, så man forblir innlogget.
+**Saldo beregnes, ikke lagres.** Den regnes ut fra utlegg og oppgjør i `balances.ts`,
+som også forenkler gjelden til få overføringer.
 
-### 7. Drift
-- **Backup:** Gratisnivået hos Supabase har ingen nedlastbar backup. Ta en **CSV-eksport** under *Mer*
-  med jevne mellomrom, eller oppgrader til Pro-planen for daglig backup.
-- **Pause:** Gratisprosjekter settes på pause etter 7 dager uten aktivitet. Vanlig bruk hindrer
-  dette, og et prosjekt på pause kan startes igjen fra Supabase-dashbordet.
-- **Fjerne et medlem:** Slett brukeren under **Authentication → Users**, og fjern e-posten fra `allowed_emails`.
+**Faste utlegg uten bakgrunnsjobb.** Forfalte utlegg opprettes av `run_due_recurring` når noen åpner appen.
 
----
+### Datamodell
+
+```mermaid
+erDiagram
+  profiles ||--o{ group_members : "er med i"
+  groups ||--o{ group_members : har
+  groups ||--o{ expenses : inneholder
+  expenses ||--|{ expense_shares : "fordeles på"
+  profiles ||--o{ expense_shares : skylder
+  groups ||--o{ settlements : inneholder
+  groups ||--o{ recurring_expenses : inneholder
+```
+
+I tillegg styrer `allowed_emails` hvem som kan opprette konto, og hvilken gruppe de blir med i.
 
 ## Sikkerhet
 
-- Bare inviterte kan logge inn. En trigger på `auth.users` avviser alle andre e-poster.
-- **RLS på alle tabeller:** Du ser bare data i grupper du er medlem av. Dette gjelder selv om noen
-  bruker API-nøkkelen direkte. Det er testet i `tests/db.test.mjs`.
-- Kvitteringer ligger i en privat lagringsbøtte og vises bare via signerte lenker som utløper etter 5 minutter.
-- Utlegg lagres med validering i databasen: Summen av andelene må være lik beløpet, og alle deltakere må være medlemmer.
-- Sikkerhetsheadere er satt i `next.config.ts`: CSP, ingen innramming, `no-referrer` og `noindex`.
-- Service workeren cacher ikke private data.
+- **Bare inviterte:** En trigger på `auth.users` avviser e-poster som ikke står i `allowed_emails`.
+- **RLS på alle tabeller:** Du ser bare data i grupper du er medlem av, også om noen bruker API-et direkte.
+- **Private kvitteringer:** Bildene vises bare via signerte lenker som utløper etter 5 minutter.
+- **Sikkerhetsheadere:** Streng CSP, ingen innramming, `no-referrer` og `noindex` i `next.config.ts`.
+- **Ingen privat mellomlagring:** Service workeren lagrer ikke utlegg på enheten.
+- **Nøkler:** Supabase-adressen og publishable-nøkkelen er ment å være offentlige. `service_role`- og
+  secret-nøkler skal aldri brukes i appen eller legges i repoet.
+
+De som administrerer Supabase-prosjektet, har full tilgang til databasen.
 
 ## Utvikling
 
 ```powershell
-npm run dev        # utviklingsserver (demomodus uten .env.local)
-npm test           # enhetstester (fordeling, saldo, gjeld) + databasetester (RLS)
+npm run dev      # utviklingsserver på http://localhost:3000
+npm test         # logikk- og databasetester, inkludert tilgangskontroll
 npm run lint
 npm run build
-npm run icons      # lag appikonene på nytt fra SVG
+npm run icons    # lag appikonene på nytt
 ```
 
-| Mappe | Innhold |
+| Sti | Innhold |
 |---|---|
-| `supabase/migrations/` | Databaseskjema, RLS og funksjoner |
-| `src/lib/api/` | Datalag: `supabase-api.ts` (ekte) og `demo-api.ts` (lokalt) |
-| `src/lib/balances.ts` | Saldo og forenkling av gjeld |
-| `src/lib/split.ts`, `money.ts` | Fordeling i øre uten avrundingsfeil |
-| `src/app/*` | Skjermbildene |
+| `src/app/` | Skjermbildene |
+| `src/components/` | Felles komponenter og tilstand |
+| `src/lib/api/` | Datalaget, ekte og demo |
+| `src/lib/` | Saldo, fordeling, beløp, datoer og kategorier |
+| `supabase/migrations/` | Databaseskjema, tilgangsregler og funksjoner |
+| `tests/` | Logikk- og databasetester |
 
-## Mulige videre steg
-- Innlogging med passkey (Face ID) i tillegg til e-postkode
-- Push-varsel når noen registrerer et utlegg som gjelder deg
-- Kvitteringsskanning som leser beløp og butikk automatisk
+Et push til `main` går rett i produksjon. Kjør tester og lint først. Endringer i databasen legges
+som en ny fil i `supabase/migrations/`, og må kjøres i Supabase for seg.
+
+## Kjente begrensninger
+
+- Appen trenger nett. Uten nett vises bare en enkel melding.
+- Gratisversjonen av Supabase har ikke daglig backup, så ta CSV-eksport med jevne mellomrom.
+- Tidligere utlegg fordeles ikke på nytt når et nytt medlem kommer til. De må redigeres.
