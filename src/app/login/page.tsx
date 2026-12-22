@@ -77,7 +77,7 @@ export default function LoginPage() {
       ) : (
         <form onSubmit={verify} className="space-y-3">
           <p className="text-sm text-slate-600">
-            Vi har sendt en kode til <b>{email}</b>. Skriv den inn her:
+            Vi har sendt en e-post til <b>{email}</b>. Skriv inn koden her, eller trykk på lenken i e-posten:
           </p>
           <input
             className="input text-center text-2xl tracking-[0.4em]"
