@@ -40,20 +40,15 @@ Appen flytter ikke penger. Dere betaler med Vipps eller bank, og registrerer opp
 ## Arkitektur
 
 ```mermaid
-flowchart LR
-  subgraph Enhet["Mobil eller PC"]
-    UI["Skjermbilder<br/>src/app"] --> State["AppProvider<br/>felles tilstand"]
-    State --> Api["Datalag<br/>src/lib/api"]
-  end
+flowchart TB
   GitHub["GitHub<br/>kildekode"] -->|push til main| Vercel["Vercel<br/>bygger og leverer appen"]
   Vercel -->|HTML, CSS og JS| UI
-  Api -->|HTTPS| Auth
-  Api -->|HTTPS| DB
-  Api -->|HTTPS| Storage
-  subgraph Supabase
-    Auth["Auth"]
-    DB[("Postgres med RLS")]
-    Storage["Kvitteringer"]
+  subgraph Enhet["Mobil eller PC"]
+    UI["Skjermbilder"] --> State["AppProvider"] --> Api["Datalag"]
+  end
+  Api -->|HTTPS| Supabase
+  subgraph Supabase["Supabase"]
+    Auth["Innlogging"] ~~~ DB[("Postgres<br/>med RLS")] ~~~ Storage["Kvitteringer"]
   end
 ```
 
