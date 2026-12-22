@@ -26,7 +26,7 @@ export const supabaseApi: Api = {
   async sendCode(email) {
     const { error } = await supabase().auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/` },
     });
     if (error) {
       if (/invitert|database error/i.test(error.message)) {
