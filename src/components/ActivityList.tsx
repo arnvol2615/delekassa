@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { categoryEmoji } from "@/lib/categories";
-import { formatDate } from "@/lib/dates";
+import { shortDate } from "@/lib/dates";
 import { formatKr } from "@/lib/money";
 import type { ExpenseWithShares, Settlement } from "@/lib/types";
 import { useApp } from "./AppProvider";
@@ -18,6 +18,17 @@ export function mergeActivity(expenses: ExpenseWithShares[], settlements: Settle
   ].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created));
 }
 
+function DateColumn({ iso }: { iso: string }) {
+  const { month, day, year } = shortDate(iso);
+  return (
+    <time dateTime={iso} className="w-7 shrink-0 text-center leading-tight text-slate-500">
+      <span className="block text-xs">{month}</span>
+      <span className="block text-base font-medium text-slate-700">{day}</span>
+      {year && <span className="block text-[10px]">{year}</span>}
+    </time>
+  );
+}
+
 export function ExpenseRow({ e }: { e: ExpenseWithShares }) {
   const { me, name } = useApp();
   const myShare = e.expense_shares.find((s) => s.user_id === me?.id)?.amount_cents ?? 0;
@@ -26,6 +37,7 @@ export function ExpenseRow({ e }: { e: ExpenseWithShares }) {
 
   return (
     <Link href={`/utlegg?id=${e.id}`} className="flex items-center gap-3 py-3 active:bg-slate-50">
+      <DateColumn iso={e.expense_date} />
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xl">
         {categoryEmoji(e.category)}
       </div>
@@ -36,7 +48,7 @@ export function ExpenseRow({ e }: { e: ExpenseWithShares }) {
           {e.receipt_path && <span className="ml-1 text-xs text-slate-400">📎</span>}
         </div>
         <div className="truncate text-xs text-slate-500">
-          {iPaid ? "Du" : name(e.paid_by)} betalte {formatKr(e.amount_cents)} · {formatDate(e.expense_date)}
+          {iPaid ? "Du" : name(e.paid_by)} betalte {formatKr(e.amount_cents)}
         </div>
       </div>
       <div className="text-right text-sm">
@@ -52,13 +64,14 @@ export function SettlementRow({ s, onDelete }: { s: Settlement; onDelete?: () =>
   const { me, name } = useApp();
   return (
     <div className="flex items-center gap-3 py-3">
+      <DateColumn iso={s.settled_on} />
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xl">💸</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {s.from_user === me?.id ? "Du" : name(s.from_user)} betalte {s.to_user === me?.id ? "deg" : name(s.to_user)}
         </div>
         <div className="text-xs text-slate-500">
-          Oppgjør · {formatDate(s.settled_on)}
+          Oppgjør
           {s.note ? ` · ${s.note}` : ""}
         </div>
       </div>

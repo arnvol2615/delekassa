@@ -23,3 +23,14 @@ export function monthLabel(iso: string): string {
   const s = d.toLocaleDateString("nb-NO", { month: "long", year: "numeric" });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** Kort dato til datokolonnen, f.eks. "Des" og "16". Året er med bare når det ikke er i år. */
+export function shortDate(iso: string): { month: string; day: string; year: string | null } {
+  const d = new Date(iso.slice(0, 10) + "T12:00:00");
+  const m = d.toLocaleDateString("nb-NO", { month: "short" }).replace(".", "").slice(0, 3);
+  return {
+    month: m.charAt(0).toUpperCase() + m.slice(1),
+    day: String(d.getDate()),
+    year: d.getFullYear() === new Date().getFullYear() ? null : String(d.getFullYear()),
+  };
+}

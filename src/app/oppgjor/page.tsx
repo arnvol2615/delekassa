@@ -30,7 +30,7 @@ export default function SettlePage() {
       <section className="card mb-4">
         <h2 className="mb-2 text-sm font-semibold text-slate-500">Forslag til oppgjør</h2>
         {transfers.length === 0 ? (
-          <p className="py-6 text-center text-lg">Alt er gjort opp 🎉</p>
+          <p className="py-6 text-center text-lg">{members.length < 2 ? "Bare du er med ennå, så det er ingenting å gjøre opp." : "Alt er gjort opp 🎉"}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {transfers.map((t) => {

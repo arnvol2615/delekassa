@@ -23,6 +23,7 @@ export default function Overview() {
   }, [members, expenses, settlements, me]);
 
   const myTransfers = transfers.filter((t) => t.from === me?.id || t.to === me?.id);
+  const alone = others.length === 0;
   const recent = mergeActivity(expenses, settlements).slice(0, 8);
 
   return (
@@ -35,9 +36,14 @@ export default function Overview() {
             <div className="text-sm opacity-80">
               {mine > 0 ? "Du skal ha tilbake" : mine < 0 ? "Du skylder totalt" : "Status"}
             </div>
-            <div className="mt-1 text-4xl font-bold tracking-tight">
-              {mine === 0 ? "Alt er gjort opp 🎉" : formatKr(Math.abs(mine))}
+            <div className={`mt-1 font-bold tracking-tight ${alone && mine === 0 ? "text-2xl" : "text-4xl"}`}>
+              {mine !== 0 ? formatKr(Math.abs(mine)) : alone ? "Bare du er med ennå" : "Alt er gjort opp 🎉"}
             </div>
+            {alone && (
+              <p className="mt-2 text-sm opacity-80">
+                Utlegg fordeles først når flere har logget inn. Tidligere utlegg må du redigere for å dele dem.
+              </p>
+            )}
             {myTransfers.length > 0 && (
               <div className="mt-3 space-y-0.5 text-sm">
                 {myTransfers.map((t) => (
