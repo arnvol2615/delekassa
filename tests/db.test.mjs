@@ -25,6 +25,7 @@ await db.exec(fs.readFileSync(dir + "/0001_schema.sql", "utf8"));
 await db.exec(`alter default privileges in schema public grant all on tables to authenticated, anon;`);
 await db.exec(`grant all on all tables in schema public to authenticated, anon; grant all on storage.objects to authenticated;`);
 await db.exec(fs.readFileSync(dir + "/0002_husholdning.sql", "utf8"));
+await db.exec(fs.readFileSync(dir + "/0003_hardening.sql", "utf8"));
 // Testbrukere, uavhengig av de ekte e-postene som er fylt inn i 0002
 await db.exec(`delete from public.allowed_emails;
   insert into public.allowed_emails values
@@ -65,7 +66,9 @@ try { await as(u3, `select save_expense(null, $1, 'Inn', 100, $2, current_date, 
 ok(!!err, "u3 kan ikke skrive i husholdningen: " + err);
 const del = await as(u3, `delete from expenses returning id`);
 ok(del.rows.length === 0, "u3 kan ikke slette");
-ok((await as(u1, `select * from allowed_emails`)).rows.length === 0, "invitasjonslista er skjult");
+err = null;
+try { await as(u1, `select * from allowed_emails`); } catch (e) { err = e.message; }
+ok(!!err, "invitasjonslista er skjult");
 err = null;
 try { await as(u1, `insert into group_members values ($1, $2)`, [G, u3]); } catch (e) { err = e.message; }
 ok(!!err, "kan ikke legge til medlem direkte");

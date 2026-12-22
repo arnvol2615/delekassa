@@ -37,6 +37,8 @@ Uten Supabase-nøkler kjører appen i **demomodus** med testdata som bare lagres
    **Bytt ut e-postadressene og navnene** med husholdningens medlemmer (e-post med små bokstaver).
    Lim inn og trykk **Run**.
 
+4. Kjør til slutt [`supabase/migrations/0003_hardening.sql`](supabase/migrations/0003_hardening.sql) på samme måte.
+
 Senere invitasjoner gjør du ved å kjøre en ny linje i SQL Editor:
 ```sql
 insert into public.allowed_emails (email, display_name, join_group_id)
